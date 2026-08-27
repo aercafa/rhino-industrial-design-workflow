@@ -1,0 +1,3 @@
+display_name: Rhino Modeling Workflow
+short_description: Pick the right preflight, tools, and geometry strategy for AI-assisted Rhino modeling.
+default_prompt: Use this skill to classify the Rhino modeling input, ask key preflight questions, choose CLI/Rhino/Computer Use/MCP appropriately, then generate or review 3DM outputs with validation.
