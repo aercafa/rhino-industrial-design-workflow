@@ -1,46 +1,6 @@
-# Validation Checklist
+# 需要深入复核时
 
-Validate every generated or modified Rhino file before reporting completion.
-
-## File-Level Checks
-
-- Unit system is correct, usually millimeters.
-- Output path and filename match the request.
-- No accidental temporary files are delivered as final.
-- If copied to archive/project folders, reopen the copied file too when risk is high.
-
-## Object Checks
-
-Count and report:
-
-- Curve
-- Surface
-- Brep/Polysurface
-- Mesh
-- Annotation/Text/TextDot
-
-Expected defaults:
-
-- Mesh count should be 0 for regular industrial/product/scene models unless explicitly requested.
-- Text-like object count should be 0 unless user explicitly requested Rhino text.
-- Curved-surface prep curves should be real NURBS where editability matters; check for PolylineCurve if the user complained about segmented curves.
-
-## Spatial Checks
-
-- Bounding boxes match expected size range.
-- No objects are far away from the intended model or group origin.
-- Multi-scene groups each have a local origin and reasonable spacing.
-- Circular sections and cylinders are in the intended plane/axis.
-- Screens, walls, tables, rails, brackets, and ports face the expected direction.
-
-## Modeling Checks
-
-- Required dimensions are represented or listed as assumptions.
-- OD, AA, thickness, openings, hole centers, and R values are checked when data exists.
-- Hidden layers contain only optional guides, not essential geometry.
-- Surface UV/control counts are reasonable for the stage.
-- Small details are not added before the main body is approved unless the task is an engineering reconstruction.
-
-## Report
-
-Summarize what was created, what was assumed, what was verified, and what remains for manual Rhino work.
+1. 从任务目标确定应保留的几何。核对源文件身份及变化，路径移动可用指纹确认；同名不足以证明同版。保留已有异常与新增问题的区别。按顶层实例路径展开，累计父变换 × 子变换，不把定义表当实际装配。
+2. 在技能目录执行 `python scripts/inspect_3dm.py "文件.3dm"`，加 `--details` 可查路径与世界包围盒。依赖 rhino3dm。退出码 0 表示基础读取与有效性无报警，1 表示读档或遍历失败，2 表示存在无效或无法检查的几何。统计含隐藏对象，未引用定义不计入。包围盒用于粗筛，尺寸回到截面与基准测量。
+3. 检查新增对象的类型、位置、关键尺寸和几何有效性。应闭合的实体查裸边、非流形和实体方向，开放面按预期边界核对。保护件保留原几何与原有标注。输出文件回读后比较角色、尺寸、姿态和异常增量。
+4. 脚本不做碰撞检测。多件先筛选可能相交的对象对，再以截面、交线和适用的实体交集区分贴合与穿透。检查单体自交和意外重叠。求交失败、开口体或容差内含混不可判为无干涉。文档容差不等于制造公差。

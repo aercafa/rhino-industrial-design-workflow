@@ -1,52 +1,30 @@
-# Curved Surface / Complex NURBS Workflow
+# 复杂曲面专项
 
-Use this for G2/G3-like shells, large continuous surfaces, organic product forms, egg/shell forms, eyewear-like surfaces, and cases where high-quality curvature matters.
+只处理当前曲面难点，沿用已确认目标。先在最难的一处小范围建面和检查，再推广到全形。
 
-## Scope Boundary
+## 规划拓扑
 
-Do not promise final G2/G3, G4, Class-A, or production-ready curvature from AI-only generation. The stable AI deliverable is preparation:
+- 从主要视角找出轮廓极值、脊线、反曲点与收口。少量纵横截面控制形态，明确截面站位、宽高、偏心及端部切向。无实测时标记假设。先规划期望的高光走向，区分锐折、柔顺交接与真实分缝。
+- 优先让主面跨过光顺区，分界放在形态有依据的位置。复杂交汇先延伸主面，再决定修剪及过渡带，避免把多股变化挤向一点。预留可调控制行。末端收敛时检查极点，可改为独立端面。
+- 有原曲面就先分析现有边界与参数结构，避免无依据重建。规则圆弧保留解析定义。调形曲线用满足变化的最少必要跨数，额外控制点须能解释其作用。
 
-- structure understanding
-- clean three-view reference
-- coordinate system
-- low-noise NURBS control curves
-- section curves and axes
-- control-vector suggestions
-- handoff notes for manual Rhino continuation
+## 由几何约束选路线
 
-## Recommended Flow
+| 输入 | 首选试法 | 先查 |
+|---|---|---|
+| 截面渐变 | Loft 或直接构造控制网 | 截面次序、方向、闭合缝与参数对应 |
+| 空间路径 | Sweep1 或 Sweep2 | 导轨接触、截面框架翻转、内弯挤压 |
+| 纵横线同时约束 | NetworkSrf 或分区建面 | 两族交叉关系，避免同族互交及过密网络 |
+| 两主面交汇 | BlendSrf 或调整控制行、MatchSrf | 过渡带宽、未修剪的可调边、角点相容性 |
+| 多分支有机体 | SubD 原型或分块 NURBS | 极点位置、折痕、转换后可编辑性 |
 
-1. Understand parts and surfaces: body, cap, seam, transparent part, buttons, ports, cable exits, underside, mounting surfaces.
-2. Create or infer front/top/side/end views. Use generated orthographic images only as visual references.
-3. Establish axes and origin. For products, use X length, Y depth, Z height unless a drawing says otherwise.
-4. Create few, meaningful NURBS curves:
-   - outer silhouette
-   - major section profiles
-   - parting lines
-   - axes and centerlines
-   - interface holes as simple curves
-5. Prefer true NURBS curves over dense sampled polylines. Avoid curves that look smooth but have too many points to edit.
-6. Compute control points from geometry where possible:
-   - straight segment tangents align with the segment direction
-   - round-end/stadium controls follow tangent and normal vectors
-   - circle/ellipse sections are explicit in the correct plane
-   - control handles use radius-proportional offsets
-7. Generate only simple low-UV surfaces if useful. Otherwise stop at curve skeleton and handoff.
-8. Leave manual continuation to Rhino: `Loft`, `Sweep2`, `NetworkSrf`, `Rebuild`, `MatchSrf`, `MoveUVN`, `Zebra`, `CurvatureGraph`.
+## 诊断与修正
 
-## Avoid
+1. 检查截面与轮廓偏差、UV 走向、法向、局部回折和自交。扭转先统一方向和缝位，鼓包先减弱或移动主控行，夹点先重分面，避免一味加密。
+2. 按边界意图验收。G0 看位置，G1 看切平面，G2 看曲率。用 EdgeContinuity 或等价计算，记下参数对应、容差和最差点。采样至少覆盖端点、内部及变化剧烈处。比较控制行差分前需确认阶数、权重、节点与参数尺度。不能把 Join 成功、单条截面或平滑着色当连续性证明。
+3. 有视觉条件则从两个方向检查斑马纹和移动反射，找跨缝折断、波纹、局部夹点。只有数值时报告数值和范围。曲面有效、接缝连续、造型优美是不同结论。
+4. 轻改一项主参数并重算，观察非目标区域是否漂移、接缝是否保持。若无法达标，保留可编辑主面、控制线和问题位置，说明下一步。不预先停在曲线阶段，也不凭单例承诺 Class-A。
 
-- Do not use dense polyline sampling for core curves.
-- Do not build all reasoning lines into the model.
-- Do not add ribs, small ports, labels, or texture before silhouette and main surfaces are approved.
-- Do not trust default API planes or cylinder axes. Explicitly verify bounding boxes.
-- Do not put visual labels into Rhino model space.
+## 能力实验（仅专项测试时使用）
 
-## Handoff Output
-
-A good curved-surface prep output includes:
-
-- `.3dm` with named NURBS curves and optional low-UV surfaces
-- hidden layer for control vectors and validation axes
-- SVG or image sheet for three-view explanation
-- Markdown report stating assumptions, scale basis, and manual next steps
+逐步覆盖变截面壳、非对称鼠标、空间握把、分支交汇及大面积反射面。每次选一个失败风险，设一个故意失效的对照，先证明能检测，再修正并回读。保留输入、参数与未验证项。

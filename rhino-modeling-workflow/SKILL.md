@@ -1,44 +1,27 @@
 ---
 name: rhino-modeling-workflow
-description: Guide AI-assisted Rhino modeling tasks, choosing between preflight clarification, image-to-three-view NURBS curve preparation, and drawing-driven Brep/polysurface modeling. Use for Rhino, 3DM, NURBS, G2/G3 surfaces, CAD/STEP reconstruction, installation scenes, and product/terminal modeling.
+description: 用 Rhino 创建、修改或检查可编辑的 3DM 外观模型。适用于从文字、参考图、尺寸资料或既有模型进行造型、NURBS 曲面深化与几何验证。
 metadata:
-  short-description: Rhino modeling workflow guardrails
+  short-description: Rhino 外观建模、曲面深化与几何验证
 ---
 
-# Rhino Modeling Workflow
+# Rhino 外观建模
 
-Use this skill when a task asks Codex to plan, generate, inspect, repair, or review Rhino/3DM models, especially product shells, touch terminals, installation scenes, electronics trays, Brep/polysurface structures, or complex NURBS surface prep.
+目标是用简单、可靠、可继续修改的几何表达设计意图。普通任务读到这里即可，按需打开对应资料。仅讨论方法或评审文件时，按请求范围工作。
 
-## First: Classify The Input
+## 开始前只判断一次
 
-Before modeling, determine what the user actually supplied:
+综合本轮输入和已确认的上下文，确定目标、依据、可改范围。能从文件读出的信息自行读取。已有结论沿用到迭代结束，除非用户改变方向或出现实质冲突。
 
-- **Text-only request:** extract goal, model use, output format, known dimensions, required/ignored structures, precision level, and target folder. Read [references/preflight-decision.md](references/preflight-decision.md).
-- **Single perspective image:** treat it as concept/reference only. Ask for at least one real dimension and missing views before claiming accuracy. Use it to infer a three-view draft, not an engineering model.
-- **Multiple images or generated views:** use them to triangulate views, but still require at least one measured size baseline for scale.
-- **DWG/DXF/STEP/STP/dimensioned drawings:** enter drawing-driven reconstruction. Prefer dimensions and coordinate baselines over visual matching. Read [references/block-brep-workflow.md](references/block-brep-workflow.md).
-- **Existing Rhino model:** inspect units, layers, object types, bounding boxes, far-away objects, Mesh/Text counts, and local coordinate logic before editing or rebuilding.
+- 有参考时区分 **准确**（按可证实的比例与特征复原）、**优化**（保留指定特征，改善指定部分）、**灵感**（提取语言，重新组织形态）。无参考可直接创作。
+- 能看图时提取轮廓、比例、特征线和截面趋势。透视图和生成视图只提供形态线索。不能看图时用文字、尺寸、可读几何及用户反馈，不声称已看图。有既有模型时以指定版本为基准，其他输入只补充其能说明的部分。
+- 方向已清楚就开始。关键取舍不清时，动手前一次合问，通常 2—3 个短问题，只有一个就只问一个。例如“要准确复原、优化还是取灵感？”“哪些特征或尺寸必须保留？”“希望拿到哪种可编辑成果？”只问未决项，等确认再建模。用户授权自行决定时说明假设继续。不在后续步骤重问。
 
-## Tool Choice
+## 执行
 
-Default to **CLI + Python/rhino3dm** for repeatable `.3dm`, SVG, and Markdown output that can be validated after generation. Read [references/tooling-workflow.md](references/tooling-workflow.md) before choosing Rhino.exe, Computer Use, or an MCP/plugin workflow.
+1. 把设计意图落到少数可调关系，如轮廓长宽比、最高点位置、截面收放、转折方式。区分已知尺寸和探索假设。确定单位、方向、原点，既有模型先核对姿态和修改边界，在副本中工作。
+2. 先做决定辨识度的轮廓与主体，再做过渡和局部细节。规则形体优先解析几何或简单截面。**仅遇多向曲率、复杂交汇、连续性要求或普通建面反复失败**时读[复杂曲面](references/curved-surface-workflow.md)。有意棱线保留。控制曲线应可编辑，预览网格不能替代精确源几何。
+3. 用最低成本验证当前判断。探索时固定视角和尺度、少量对照，一轮聚焦一个主要变化。准确复原优先核尺寸和形态偏差。能看图就对照轮廓、光影并修正，不能看图就量截面、位置与连续性，视觉结论留待确认。
+4. 每次交付回读文件。检查单位、位置、关键尺寸、有效性及预期闭合状态。排查自交、意外穿插和错位，区分接触与干涉。开放设计面可保留，新增几何硬伤需修复；未能验证的项目明确标注。说明成果、关键假设、验证范围和可调入口。
 
-## Modeling Route
-
-- **Complex G2/G3, Class-A-like, shell, egg/large continuous surface, or organic NURBS work:** do not promise final G2/G3 quality. Prepare clean three views, core NURBS interpolation/control curves, section curves, axes, and handoff notes. Read [references/curved-surface-workflow.md](references/curved-surface-workflow.md).
-- **Blocky, straight-line, sheet-metal, enclosure, bracket, table, wall, scene, or drawing-based structure:** build coordinate-driven Brep/Surface/Polysurface models. Prioritize local origins, exact OD/AA/thickness/hole data, and validation. Read [references/block-brep-workflow.md](references/block-brep-workflow.md).
-
-## Non-Negotiable Guardrails
-
-- Do not treat a single perspective/render/generative image as an engineering drawing.
-- Ask high-impact questions before modeling when dimensions, orientation, backside, thickness, installation baseline, or required detail level are missing.
-- Put assumptions in the report and object/layer names; do not hide guesses inside geometry.
-- Avoid Mesh for regular shells, sheet metal, brackets, glass, cabinets, and terminals unless the user explicitly asks for mesh.
-- Do not put Rhino Text/TextDot/Annotation objects in generated models unless explicitly requested; use filenames, layers, object names, SVG, and Markdown for labels.
-- For multi-scene models, each scene/group must have a local origin. Arrange scenes by moving group origins, not by scattering parts in global space.
-- Validate every generated 3DM. Read [references/validation-checklist.md](references/validation-checklist.md).
-- If generation fails, handle script size, disk space, API defaults, and Rhino direction issues using [references/failure-handling.md](references/failure-handling.md).
-
-## User Intake Template
-
-When the user is starting a new modeling task and the input is underspecified, ask using [references/user-prompt-template.md](references/user-prompt-template.md). Keep questions few but high-impact; communication is often the best modeling tool.
+工具选型或脚本问题见[工具](references/tooling-workflow.md)，源件复杂、实体交接或需复核时见[检查](references/validation-checklist.md)。不默认生成多方案、渲染、工程装配或长报告。

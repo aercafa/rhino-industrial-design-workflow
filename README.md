@@ -1,134 +1,55 @@
 # Rhino Modeling Workflow
 
-一个给 Codex 用的 Rhino 建模工作流 skill。
+面向工业产品外观设计的 Rhino 建模 Skill。可以从文字、参考图、尺寸资料或已有 3DM 开始，把造型意图转成可调整的轮廓、截面与曲面，再回读文件检查结果。
 
-它不是“让 AI 一步做完所有模型”的魔法按钮，而是一套更务实的建模前判断、工具选择和输出验证规则：先把输入资料、坐标、尺寸、建模路线弄清楚，再决定是走复杂 NURBS 曲线前期准备，还是走图纸驱动的 Brep/多重曲面复原。
+[工作流入口](rhino-modeling-workflow/SKILL.md) · [复杂曲面](rhino-modeling-workflow/references/curved-surface-workflow.md) · [几何验证](rhino-modeling-workflow/references/validation-checklist.md) · [3DM 检查脚本](rhino-modeling-workflow/scripts/inspect_3dm.py)
 
-## 这个 Skill 解决什么
+## 安装
 
-Rhino 建模失败通常不是发生在脚本最后一行，而是发生在建模开始之前：
+下载或克隆本仓库，将内层 [rhino-modeling-workflow](rhino-modeling-workflow/) 文件夹完整复制到目标工具的技能目录。安装后应能找到 `rhino-modeling-workflow/SKILL.md`，并保留同级的 `references/` 和 `scripts/`。更新前请备份自行修改过的文件。
 
-- 单张透视图被误当成工程图。
-- 没有真实尺寸基准，却开始做“精确模型”。
-- 没有局部坐标，多组场景在空间里漂移。
-- 生成了很多看似有信息的草线，但真正可编辑的核心曲线很少。
-- 曲线看起来顺滑，实际是密集 Polyline，不适合后续拉点建面。
-- Rhino API 默认平面/轴向导致圆、圆筒、截面方向错误。
-- 输出后没有验证 Mesh、Text、单位、包围盒和对象类型。
+| 使用环境 | 安装位置示例 |
+|---|---|
+| Codex | `~/.codex/skills/rhino-modeling-workflow/` |
+| Hermes | `$HERMES_HOME/skills/rhino-modeling-workflow/` |
+| Antigravity 工作区 | `<项目根目录>/.agents/skills/rhino-modeling-workflow/` |
 
-这个 skill 的亮点是把这些经验变成可重复的建模前流程：**沟通和判断占 70%，生成脚本和模型只占最后 30%。**
+在新会话中选择技能，或在 Codex 中输入 `$rhino-modeling-workflow`。实际建模需要当前环境具备相应的几何工具。仅阅读工作流无需安装 Python 依赖。
 
-## 适用场景
+## 试一试
 
-适合这些任务：
+> 用 $rhino-modeling-workflow 优化这份鼠标上壳 3DM。保留底部轮廓，让背峰略微后移，检查侧面是否出现局部鼓包。另存可编辑模型。
 
-- Rhino / 3DM 建模
-- 产品外壳、触摸终端、展陈终端、安装场景
-- 电子托盘、后盖、支架、钣金结构
-- DWG / DXF / STEP / STP 图纸复原
-- Brep / Surface / Polysurface 多重曲面建模
-- G2/G3 曲面、复杂 NURBS、蛋壳面、大连续曲面的前期准备
+工作流在开始时判断一次意图。目标明确就直接执行，关键取舍不清时集中询问，通常 2—3 个问题。后续沿用已确认的条件。
 
-不适合直接承诺这些结果：
+| 参考意图 | 建模重点 |
+|---|---|
+| 准确 | 以已知尺寸和可证实的形态为准，标明单张透视图无法确定的区域 |
+| 优化 | 保护指定特征，在副本上修改，并对照原型检查 |
+| 灵感 | 提取比例、体量或转折关系，自主组织新形态 |
 
-- 仅凭单张图片做工程级准确模型
-- AI 一步输出最终 Class-A / G3 / G4 曲面
-- 用 Mesh 代替规则工业结构
-- 在 Rhino 模型里塞文字说明和密集推理线
+没有参考图时，可从文字直接确定造型变量。模型无法看图时，依据尺寸、截面和用户反馈推进，标明未经视觉确认的部分。
 
-## 工作流核心
+## 按需深化
 
-### 1. 先判断输入
+普通任务只读主文件。多方向曲率、复杂交汇或连续性问题再进入[曲面专项](rhino-modeling-workflow/references/curved-surface-workflow.md)，从拓扑、截面和边界入手，分别检查位置、切向与曲率。几何有效性、接缝连续性和视觉品质需要各自的证据。
 
-- **文字需求**：提取目标、尺寸、用途、输出格式、精度、必须/可忽略结构。
-- **单张图片**：只做概念推断，必须补问真实尺寸、厚度、正面方向、背面结构和视图缺失。
-- **多张图片/三视图**：可推导结构，但仍需要至少一个真实尺寸基准。
-- **DWG/CAD/STEP/尺寸表**：进入工程复原流程，以图纸和尺寸为准。
-- **已有 3DM**：先检查单位、图层、对象类型、包围盒、Mesh/Text 数量，再决定修复或重建。
+## 只读检查 3DM
 
-### 2. 再选工具
+在仓库根目录执行，使用已安装 Python 的环境。
 
-默认使用：
-
-- **CLI + Python/rhino3dm**：适合可参数化、可验证、可重复生成 `.3dm`、SVG 和 Markdown 报告。
-
-必要时使用：
-
-- **Rhino.exe / Rhino Python**：用于布尔、倒角、Join、复杂曲面、`Sweep2`、`NetworkSrf`、`MatchSrf` 等 Rhino 内核操作。
-- **Computer Use**：只在需要看 Rhino UI、视窗、错误弹窗、图层状态时使用，不作为默认建模方式。
-- **MCP / 插件**：只有当前环境确实可调用时才使用，不假装有 Rhino MCP。
-
-### 3. 按模型类型走不同路线
-
-复杂曲面路线：
-
-- 生成或整理三视图。
-- 建少量低噪 NURBS 控制曲线。
-- 用控制向量表达拉点方向。
-- 输出给人工继续 `Loft / Sweep2 / NetworkSrf / MatchSrf / MoveUVN / Zebra`。
-- 不承诺 AI 单独完成最终 G2/G3/Class-A 曲面。
-
-规则结构路线：
-
-- 优先使用 DWG、STEP、尺寸表。
-- 先坐标、后尺寸；先主体、后细节；先装配关系、后视觉表现。
-- 输出 Brep / Surface / Polysurface，避免 Mesh。
-- 多场景必须建立局部原点。
-
-## 文件结构
-
-```text
-rhino-modeling-workflow/
-├─ SKILL.md
-├─ agents/
-│  └─ openai.yaml
-└─ references/
-   ├─ preflight-decision.md
-   ├─ tooling-workflow.md
-   ├─ curved-surface-workflow.md
-   ├─ block-brep-workflow.md
-   ├─ validation-checklist.md
-   ├─ failure-handling.md
-   └─ user-prompt-template.md
+```sh
+python -m pip install rhino3dm
+python rhino-modeling-workflow/scripts/inspect_3dm.py model.3dm
+python rhino-modeling-workflow/scripts/inspect_3dm.py model.3dm --details
 ```
 
-## 关键规则
+脚本输出 JSON，报告单位、文档容差、图层数、顶层对象数、沿块引用实际展开的几何类型及异常。加 `--details` 可查看实例路径和保守的世界坐标包围盒。输入文件保持只读。
 
-- 不把单张效果图当工程图。
-- 输入不足时先问问题，尤其是尺寸、朝向、厚度、背面、安装基准、精度要求。
-- 假设必须写进报告，不能藏在模型里。
-- 规则外壳和结构件不要用 Mesh。
-- 生成模型不要放 Rhino Text/TextDot/Annotation。
-- 曲线要尽量是真 NURBS，少点、可拉、可改。
-- 圆、圆柱、截面必须显式验证平面和轴向。
-- 输出后必须重新读取 3DM，验证单位、对象类型、Mesh/Text 数量、包围盒。
+| 退出码 | 含义 |
+|---|---|
+| 0 | 基础读取和有效性检查无报警 |
+| 1 | 读档或遍历失败 |
+| 2 | 存在无效或无法检查的几何对象 |
 
-## 一个典型用法
-
-用户说：
-
-> 根据这张图片复原一个移动电源外壳，要曲面顺滑。
-
-这个 skill 会指导 Codex 不要立刻开始建模，而是先判断：
-
-- 这是一张单图，不足以做工程复原。
-- 需要至少一个真实尺寸基准。
-- 需要确认正面、侧面、背面和厚度。
-- 更合理的第一步是生成/整理三视图，再建立核心 NURBS 曲线和低 UV 曲面，供人工接手。
-
-## 为什么它有用
-
-它把前面多轮 Rhino 建模中的失败经验沉淀下来：
-
-- 线太多会干扰判断。
-- 分段线不等于可编辑曲线。
-- 复杂曲面不要强行让 AI 一步完成。
-- 有详细图纸时建模效果显著更好。
-- 单图输入适合概念，不适合精确。
-- 局部坐标比全局散放更可靠。
-- 输出验证和建模本身一样重要。
-
-一句话原则：
-
-> Rhino 建模不要从“画得像”开始，而要从“坐标、尺寸、装配关系正确”开始。
-
+脚本不检查碰撞、自交、曲率连续性或制造公差。开放设计面是否合格取决于设计目标。涉及装配时还需单独核对接触、间隙和穿透。
