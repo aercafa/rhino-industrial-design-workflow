@@ -1,4 +1,0 @@
-interface:
-  display_name: "Rhino 外观建模"
-  short_description: "从文字、参考图或既有模型出发，完成可编辑造型、复杂曲面和几何检查"
-  default_prompt: "用 $rhino-modeling-workflow 根据已有资料完成外观建模并核对关键几何。"

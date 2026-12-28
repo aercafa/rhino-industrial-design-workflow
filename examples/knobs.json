@@ -1,0 +1,35 @@
+{
+  "question": "旋钮直径与轴距组合如何影响边缘间距？",
+  "baseline": "demo-01",
+  "compare": "保持相同旋钮与轴线关系，按毫米计算边缘间距，再核实装配",
+  "fixed": {
+    "count": 2
+  },
+  "variables": {
+    "diameter": {
+      "base": 24,
+      "levels": [
+        28
+      ],
+      "unit": "mm",
+      "bounds": [
+        22,
+        30
+      ]
+    },
+    "pitch": {
+      "base": 40,
+      "levels": [
+        42
+      ],
+      "unit": "mm"
+    }
+  },
+  "pairs": [
+    [
+      "diameter",
+      "pitch"
+    ]
+  ],
+  "budget": 4
+}
